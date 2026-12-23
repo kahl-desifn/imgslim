@@ -1,0 +1,13 @@
+binary: imgslim 0.1.0
+ok 01  both images are converted
+ok 02  the text file is ignored
+ok 03  the output is smaller
+ok 04  the output really is WebP
+ok 05  no EXIF survives
+ok 06  the run prints the total saving
+ok 07  a dry run writes nothing
+ok 08  a reachable target is met on a single file
+ok 09  an unreachable target is reported, not silently accepted
+ok 10  --strict fails when the target is missed
+----
+e2e: 10 checks, 0 failures

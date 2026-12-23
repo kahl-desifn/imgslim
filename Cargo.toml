@@ -1,0 +1,23 @@
+[package]
+name = "imgslim"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+description = "Parallel image optimizer: WebP output, EXIF stripped, quality targets met"
+license = "MIT"
+repository = "https://github.com/kahl-desifn/imgslim"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "tiff", "bmp", "gif"] }
+rayon = "1"
+webp = "0.3"
+walkdir = "2"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
