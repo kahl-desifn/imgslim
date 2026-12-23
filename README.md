@@ -19,7 +19,7 @@ of the original or tell me you could not".
 ## Install
 
 Download the archive for your platform from the
-[latest release](https://github.com/kahl-desfifn/imgslim/releases/latest). Linux builds are static musl
+[latest release](https://github.com/kahl-desifn/imgslim/releases/latest). Linux builds are static musl
 binaries; Windows builds are `x86_64-pc-windows-msvc`. macOS builds are not published because the
 macOS runners for this repository are cancelled in the queue. Build from source with
 `cargo build --release` (Rust 1.89 or newer, and a C compiler for libwebp).

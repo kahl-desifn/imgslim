@@ -1,0 +1,18 @@
+imgslim 0.1.0, release build, one vCPU, two synthetic JPEGs written by
+`imgslim sample` (1200x800 and 800x600), WebP quality 75, one thread.
+
+machine: Linux 7.3.4 x86_64 / 1 vCPU (Xeon Platinum 8375C @ 2.90GHz) / 2 GB RAM
+
+input                       output                      ratio
+a.jpg   74,791 bytes        a.webp  18,470 bytes        24.7%
+b.jpg   38,317 bytes        b.webp   9,616 bytes        25.1%
+total  113,108 bytes        total   28,086 bytes        24.8%
+
+The fixture is generated, not shipped, so anyone can reproduce it:
+
+    imgslim sample --out a.jpg --width 1200 --height 800
+    imgslim optimize --input . --output out --quality 75
+
+A gradient compresses better than a photograph, so treat these as a floor on
+the saving, not a promise about camera files. No perceptual metric was
+computed; quality is the knob, and the ratio is the measurement.
