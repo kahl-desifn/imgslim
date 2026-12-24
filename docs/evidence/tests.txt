@@ -3,13 +3,14 @@ running 0 tests
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 running 0 tests
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-running 6 tests
+running 7 tests
 test a_jpeg_becomes_a_smaller_webp_without_metadata ... ok
 test a_missing_input_is_an_error_not_an_empty_run ... ok
 test a_reachable_target_is_met_and_quality_drops_to_get_there ... ok
 test an_empty_directory_is_an_empty_list ... ok
+test an_exif_orientation_is_applied_before_the_tag_is_dropped ... ok
 test an_unreachable_target_is_reported_rather_than_faked ... ok
 test only_supported_extensions_are_picked_up ... ok
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.84s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.02s
 running 0 tests
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

@@ -40,6 +40,10 @@ macOS runners for this repository are cancelled in the queue. Build from source 
 | `--dry-run` | Print what would happen, write nothing |
 | `--strict` | Exit 2 when a file could not reach `--target-ratio` |
 
+Two sources that would land on the same name (`pic.jpg` and `pic.png`) keep their source extension
+(`pic.jpg.webp`, `pic.png.webp`) instead of one overwriting the other. An output directory inside the
+input tree is skipped on the next run, so the tool never re-encodes its own output.
+
 Exit codes: `0` success, `2` an error, or a missed target with `--strict`.
 
 ## What it does to a file
@@ -55,7 +59,7 @@ flowchart LR
 
 - **Metadata is gone by construction.** The decoder hands back pixels, the encoder writes pixels;
   there is no code path that copies an EXIF block. The test suite asserts the output has no `Exif`
-  marker.
+  marker. Orientation is the one tag read first, because it changes what the picture is.
 - **The target is a loop, not a promise.** If the quality floor is reached without meeting
   `--target-ratio`, the file is still written at the best size found, and the run says `TARGET MISSED`
   and why. `--strict` turns that into a failure.
@@ -82,12 +86,11 @@ reproducible without shipping photos.
   quality is the knob.
 - Animated GIF and WebP are converted as a single frame.
 - No folder watcher yet; it is a one-shot run.
-- EXIF orientation is not applied before encoding, so a photo that relies on its orientation tag will
-  come out rotated. That is a real limitation of stripping metadata, and it is next on the roadmap.
+- EXIF orientation **is** applied before the tag is dropped (orientation 6 comes out rotated, not
+  sideways), but no other EXIF is used: a colour profile or a capture date is lost with it.
 
 ## Roadmap
 
-- Apply EXIF orientation before stripping it.
 - AVIF output through `ravif`, with a size comparison against WebP.
 - A `--watch` mode that keeps a folder slim as files land.
 - SSIM/PSNR reporting so "quality" is measurable, not just a number.

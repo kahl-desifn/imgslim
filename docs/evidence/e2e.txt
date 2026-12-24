@@ -9,5 +9,7 @@ ok 07  a dry run writes nothing
 ok 08  a reachable target is met on a single file
 ok 09  an unreachable target is reported, not silently accepted
 ok 10  --strict fails when the target is missed
+ok 11  a second run does not re-encode its own output
+ok 12  a name collision keeps both files
 ----
-e2e: 10 checks, 0 failures
+e2e: 12 checks, 0 failures

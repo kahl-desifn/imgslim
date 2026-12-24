@@ -129,3 +129,63 @@ fn an_empty_directory_is_an_empty_list() {
     let dir = tempfile::tempdir().expect("dir");
     assert!(scan::images(dir.path()).expect("scan").is_empty());
 }
+
+/// Put an EXIF orientation tag into a JPEG by hand: SOI, APP1 with one IFD0
+/// entry (0x0112 Orientation), then the original stream.
+fn with_orientation(jpeg: &[u8], orientation: u16) -> Vec<u8> {
+    let mut tiff = Vec::new();
+    tiff.extend_from_slice(b"II");
+    tiff.extend_from_slice(&42u16.to_le_bytes());
+    tiff.extend_from_slice(&8u32.to_le_bytes());
+    tiff.extend_from_slice(&1u16.to_le_bytes());
+    tiff.extend_from_slice(&0x0112u16.to_le_bytes());
+    tiff.extend_from_slice(&3u16.to_le_bytes());
+    tiff.extend_from_slice(&1u32.to_le_bytes());
+    tiff.extend_from_slice(&orientation.to_le_bytes());
+    tiff.extend_from_slice(&0u16.to_le_bytes());
+    tiff.extend_from_slice(&0u32.to_le_bytes());
+
+    let mut app1 = Vec::new();
+    app1.extend_from_slice(b"Exif\0\0");
+    app1.extend_from_slice(&tiff);
+    let length = u16::try_from(app1.len() + 2).expect("fits");
+
+    let mut out = Vec::new();
+    out.extend_from_slice(&jpeg[..2]);
+    out.extend_from_slice(&[0xFF, 0xE1]);
+    out.extend_from_slice(&length.to_be_bytes());
+    out.extend_from_slice(&app1);
+    out.extend_from_slice(&jpeg[2..]);
+    out
+}
+
+#[test]
+fn an_exif_orientation_is_applied_before_the_tag_is_dropped() {
+    let dir = tempfile::tempdir().expect("dir");
+    let plain = dir.path().join("plain.jpg");
+    write_sample(&plain, 400, 300);
+
+    let oriented = dir.path().join("oriented.jpg");
+    let bytes = std::fs::read(&plain).expect("read");
+    std::fs::write(&oriented, with_orientation(&bytes, 6)).expect("write");
+
+    let destination = dir.path().join("out/oriented.webp");
+    encode::optimize(&oriented, &destination, Settings::default()).expect("optimize");
+
+    let decoded = image::ImageReader::open(&destination)
+        .expect("open")
+        .with_guessed_format()
+        .expect("format")
+        .decode()
+        .expect("decode");
+    assert_eq!(
+        (decoded.width(), decoded.height()),
+        (300, 400),
+        "orientation 6 means the picture is seen rotated 90 degrees"
+    );
+    let written = std::fs::read(&destination).expect("read");
+    assert!(
+        !written.windows(4).any(|window| window == b"Exif"),
+        "the tag itself must not survive"
+    );
+}

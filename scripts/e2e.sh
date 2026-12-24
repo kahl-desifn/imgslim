@@ -65,6 +65,18 @@ set -e
 check "an unreachable target is reported, not silently accepted" 'printf "%s" "$OUT" | grep -q "TARGET MISSED"'
 check "--strict fails when the target is missed" '[ "$STRICT_STATUS" -eq 2 ]'
 
+# An output directory inside the input tree must not be re-encoded on a second run.
+mkdir -p "$WORK/nested-out"
+"$BIN" optimize --input "$WORK/src" --output "$WORK/src/slim" --quality 70 > /dev/null
+"$BIN" optimize --input "$WORK/src" --output "$WORK/src/slim" --quality 70 > /dev/null
+check "a second run does not re-encode its own output" '[ ! -d "$WORK/src/slim/slim" ]'
+
+# Two sources with the same stem must not overwrite each other.
+"$BIN" sample --out "$WORK/collide/pic.jpg" --width 120 --height 90 > /dev/null
+"$BIN" sample --out "$WORK/collide/pic.png" --width 90 --height 120 > /dev/null
+"$BIN" optimize --input "$WORK/collide" --output "$WORK/collide-out" --quality 70 > /dev/null
+check "a name collision keeps both files" '[ "$(ls "$WORK/collide-out" | wc -l)" -eq 2 ]'
+
 echo "----"
 echo "e2e: $CHECKS checks, $FAILS failures"
 [ "$FAILS" -eq 0 ]

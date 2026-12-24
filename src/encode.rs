@@ -5,6 +5,7 @@
 // exact in practice.
 #![allow(clippy::cast_precision_loss)]
 
+use std::io::BufReader;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
@@ -79,12 +80,16 @@ pub fn optimize(source: &Path, destination: &Path, settings: Settings) -> Result
     let before = std::fs::metadata(source)
         .with_context(|| format!("reading {}", source.display()))?
         .len();
+    let orientation = read_orientation(source);
     let decoded = image::ImageReader::open(source)
         .with_context(|| format!("opening {}", source.display()))?
         .with_guessed_format()
         .with_context(|| format!("guessing the format of {}", source.display()))?
         .decode()
         .with_context(|| format!("decoding {}", source.display()))?;
+    // Orientation is metadata that changes what the picture *is*: a phone photo
+    // tagged 6 is meant to be seen rotated. Read it before the pixels lose it.
+    let decoded = apply_orientation(decoded, orientation);
 
     let mut quality = settings.quality.clamp(1, 100);
     let mut best: Option<Vec<u8>> = None;
@@ -124,6 +129,34 @@ pub fn optimize(source: &Path, destination: &Path, settings: Settings) -> Result
         target_met,
         skipped: None,
     })
+}
+
+/// EXIF orientation of the file, 1 when it says nothing.
+fn read_orientation(source: &Path) -> u32 {
+    let Ok(file) = std::fs::File::open(source) else {
+        return 1;
+    };
+    let mut reader = BufReader::new(file);
+    let Ok(exif) = exif::Reader::new().read_from_container(&mut reader) else {
+        return 1;
+    };
+    exif.get_field(exif::Tag::Orientation, exif::In::PRIMARY)
+        .and_then(|field| field.value.get_uint(0))
+        .unwrap_or(1)
+}
+
+/// Apply an EXIF orientation to the pixels.
+fn apply_orientation(image: DynamicImage, orientation: u32) -> DynamicImage {
+    match orientation {
+        2 => image.fliph(),
+        3 => image.rotate180(),
+        4 => image.flipv(),
+        5 => image.rotate90().fliph(),
+        6 => image.rotate90(),
+        7 => image.rotate270().fliph(),
+        8 => image.rotate270(),
+        _ => image,
+    }
 }
 
 fn encode_webp(image: &DynamicImage, quality: u8) -> Vec<u8> {

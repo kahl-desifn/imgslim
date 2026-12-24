@@ -10,6 +10,7 @@ repository = "https://github.com/kahl-desifn/imgslim"
 [dependencies]
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
+kamadak-exif = "0.5"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "tiff", "bmp", "gif"] }
 rayon = "1"
 webp = "0.3"

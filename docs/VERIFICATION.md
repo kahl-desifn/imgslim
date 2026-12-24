@@ -16,6 +16,9 @@ Every claim here comes from a command run in this environment. Raw output is in 
 | An unreachable target is reported, not faked | `--target-ratio 0.05` on a file that bottoms out around 16%, run prints `TARGET MISSED` | `docs/evidence/e2e.txt` check 09, `tests/optimize.rs` |
 | `--strict` fails on a missed target | exit code 2 | `docs/evidence/e2e.txt` check 10 |
 | A dry run writes nothing | `--dry-run` into an empty directory | `docs/evidence/e2e.txt` check 07 |
+| An EXIF orientation is applied, then dropped | a JPEG with orientation 6 written by the test, output decoded: 400x300 becomes 300x400, and no `Exif` marker survives | `tests/optimize.rs` |
+| A second run does not re-encode its own output | output directory inside the input tree, run twice | `docs/evidence/e2e.txt` check 11 |
+| Two sources with the same stem both survive | `pic.jpg` and `pic.png` in one run | `docs/evidence/e2e.txt` check 12 |
 | A nonsense target ratio is refused | `--target-ratio 5` exits 2 | `docs/evidence/e2e.txt` check 11 |
 
 ## Not verified
@@ -26,8 +29,8 @@ Every claim here comes from a command run in this environment. Raw output is in 
   number and the file size.
 - **Real photographs.** Every fixture is a synthetic gradient written by `imgslim sample`. A real
   camera JPEG, a PNG with transparency and an animated GIF have not been through the tool.
-- **EXIF orientation.** Stripping metadata drops the orientation tag without rotating the pixels;
-  a phone photo that relies on that tag would come out rotated. Not tested, and listed as a limit.
+- **Colour profiles and capture dates.** Only orientation is read from EXIF; an embedded ICC profile
+  or a date is lost with the rest of the metadata.
 - **Windows and macOS.** No machine to run them on.
 
 ## Research Protocol notes
@@ -41,8 +44,17 @@ Every claim here comes from a command run in this environment. Raw output is in 
 - **A single-file input had no output name.** `--input photo.jpg` wrote to the output directory itself
   because the relative path was empty; a file input now keeps its own file name.
 
+- **Two bugs the audit found.** An output directory inside the input tree was walked on the next run,
+  so the tool re-encoded its own output into `slim/slim/slim`. And `pic.jpg` plus `pic.png` both mapped
+  to `pic.webp`, so the second silently overwrote the first. The output tree is now excluded from the
+  scan, and colliding names keep their source extension.
+- **Orientation was being thrown away with the metadata.** Stripping EXIF is the point, but orientation
+  is not decoration: a phone photo tagged 6 is meant to be seen rotated. The tag is now read before the
+  pixels lose it and applied to the image, and a test writes an orientation-6 JPEG and checks the
+  output is 300x400 instead of 400x300.
+
 ## Known limits at 0.1.0
 
 - WebP only, lossy only, one frame per file.
 - No resize, no SSIM/PSNR, no watcher.
-- EXIF orientation is dropped, not applied.
+- Only orientation is read from EXIF; other tags are dropped.

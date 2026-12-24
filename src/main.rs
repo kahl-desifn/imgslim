@@ -74,6 +74,19 @@ fn main() -> ExitCode {
     }
 }
 
+/// The path a source keeps under the output directory.
+fn relative_path(input: &std::path::Path, source: &std::path::Path) -> std::path::PathBuf {
+    if input.is_file() {
+        // A single file has no tree to preserve, so it keeps its own name.
+        return std::path::PathBuf::from(
+            source
+                .file_name()
+                .map_or_else(|| "image".into(), |name| name.to_os_string()),
+        );
+    }
+    source.strip_prefix(input).unwrap_or(source).to_path_buf()
+}
+
 fn run(cli: Cli) -> Result<()> {
     match cli.command {
         Command::Optimize {
@@ -94,6 +107,37 @@ fn run(cli: Cli) -> Result<()> {
                 println!("no images under {}", input.display());
                 return Ok(());
             }
+            // An output directory inside the input tree would otherwise be
+            // walked on the next run, and the tool would re-encode its own
+            // output into slim/slim/slim.
+            let output_root = std::fs::canonicalize(&output).unwrap_or_else(|_| output.clone());
+            let files: Vec<std::path::PathBuf> = files
+                .into_iter()
+                .filter(|source| {
+                    let canonical =
+                        std::fs::canonicalize(source).unwrap_or_else(|_| source.clone());
+                    !canonical.starts_with(&output_root)
+                })
+                .collect();
+            if files.is_empty() {
+                println!(
+                    "no images under {} outside {}",
+                    input.display(),
+                    output.display()
+                );
+                return Ok(());
+            }
+            // Two sources can map to the same destination (a.jpg and a.png both
+            // become a.webp). The source extension is kept in that case instead
+            // of silently overwriting one of them.
+            let mut names: std::collections::BTreeMap<String, usize> =
+                std::collections::BTreeMap::new();
+            for source in &files {
+                let relative = relative_path(&input, source);
+                let mut destination = output.join(&relative);
+                destination.set_extension("webp");
+                *names.entry(destination.display().to_string()).or_insert(0) += 1;
+            }
             if let Some(jobs) = jobs {
                 rayon::ThreadPoolBuilder::new()
                     .num_threads(jobs.max(1))
@@ -108,19 +152,25 @@ fn run(cli: Cli) -> Result<()> {
             let outcomes: Vec<Result<Outcome>> = files
                 .par_iter()
                 .map(|source| {
-                    // A single file has no path to preserve, so it keeps its own
-                    // name; a directory keeps its tree.
-                    let relative = if input.is_file() {
-                        std::path::PathBuf::from(
-                            source
-                                .file_name()
-                                .map_or_else(|| "image".into(), |name| name.to_os_string()),
-                        )
-                    } else {
-                        source.strip_prefix(&input).unwrap_or(source).to_path_buf()
-                    };
-                    let mut destination = output.join(relative);
+                    let relative = relative_path(&input, source);
+                    let mut destination = output.join(&relative);
                     destination.set_extension("webp");
+                    if names
+                        .get(&destination.display().to_string())
+                        .is_some_and(|count| *count > 1)
+                    {
+                        // Keep the source extension so nothing is overwritten.
+                        let extension = source
+                            .extension()
+                            .and_then(|ext| ext.to_str())
+                            .unwrap_or("image");
+                        let mut name = destination
+                            .file_stem()
+                            .map_or_else(String::new, |stem| stem.to_string_lossy().to_string());
+                        name.push('.');
+                        name.push_str(extension);
+                        destination.set_file_name(format!("{name}.webp"));
+                    }
                     if dry_run {
                         return Ok(Outcome {
                             source: source.clone(),
