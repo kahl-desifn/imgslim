@@ -1,0 +1,6 @@
+=== the published v0.1.0 Linux artifact, downloaded and run ===
+imgslim 0.1.0
+imgslim: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, BuildID[sha1]=e635cff5cb4
+--- one generated JPEG through the released binary ---
+a.jpg 74,791 bytes -> out/a.webp 18,470 bytes (24.7%, quality 75)
+webp: True  exif: False

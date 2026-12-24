@@ -16,6 +16,7 @@ Every claim here comes from a command run in this environment. Raw output is in 
 | An unreachable target is reported, not faked | `--target-ratio 0.05` on a file that bottoms out around 16%, run prints `TARGET MISSED` | `docs/evidence/e2e.txt` check 09, `tests/optimize.rs` |
 | `--strict` fails on a missed target | exit code 2 | `docs/evidence/e2e.txt` check 10 |
 | A dry run writes nothing | `--dry-run` into an empty directory | `docs/evidence/e2e.txt` check 07 |
+| The published v0.1.0 Linux artifact works | downloaded the musl tarball, converted a generated JPEG: 74,791 -> 18,470 bytes, WebP magic present, no Exif | `docs/evidence/release.txt` |
 | An EXIF orientation is applied, then dropped | a JPEG with orientation 6 written by the test, output decoded: 400x300 becomes 300x400, and no `Exif` marker survives | `tests/optimize.rs` |
 | A second run does not re-encode its own output | output directory inside the input tree, run twice | `docs/evidence/e2e.txt` check 11 |
 | Two sources with the same stem both survive | `pic.jpg` and `pic.png` in one run | `docs/evidence/e2e.txt` check 12 |
